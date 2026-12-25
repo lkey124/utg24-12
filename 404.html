@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đang chuyển hướng...</title>
+  <script>
+    // GitHub Pages không có rewrite: chuyển /admin -> ?admin=1, các đường dẫn lạ -> trang chủ
+    (function () {
+      var p = window.location.pathname;
+      var isAdmin = /\/admin\/?$/i.test(p);
+      var base = p.replace(/\/admin\/?$/i, '/');
+      // Giữ thư mục repo (ví dụ /utg24-12/) nếu đang chạy dưới đường dẫn con
+      var seg = p.split('/').filter(Boolean);
+      if (!isAdmin && seg.length > 0) base = '/' + seg[0] + '/';
+      window.location.replace(base + (isAdmin ? '?admin=1' : ''));
+    })();
+  </script>
+</head>
+<body></body>
+</html>

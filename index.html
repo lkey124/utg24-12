@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas — Phim Ngắn Kỷ Niệm 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;1,300&family=Great+Vibes&family=JetBrains+Mono:ital,wght@0,300;0,400;1,300&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/",
+        "gsap": "./vendor/gsap/index.js"
+      }
+    }
+  </script>
+</head>
+<body class="viewer-locked">
+  <!-- Sân khấu Điện ảnh WebGL 3D tự trình chiếu liên hoàn -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Lớp chữ Điện ảnh không khung hộp (Frameless Cinema Overlays) -->
+  <main id="ui-layer" aria-label="Phim ngắn Giáng Sinh 3D">
+    <!-- Lời mời chạm mở hộp quà lớn lúc đầu cảnh -->
+    <div id="gift-open-prompt" class="gift-open-prompt">
+      <span class="prompt-sparkle">✦</span>
+      <span>Chạm vào hộp quà để mở</span>
+      <span class="prompt-sparkle">✦</span>
+    </div>
+
+    <!-- Cụm ít dòng code nhỏ tinh tế góc trái (gõ tự động sau khi mở hộp quà) -->
+    <aside id="mini-code-stage" class="mini-code-stage" aria-hidden="true">
+      <div id="mini-code-lines" class="mini-code-lines"></div>
+    </aside>
+
+    <!-- Cảnh 3: Phụ đề kỷ niệm nổi tự nhiên ngay dưới khung ảnh 3D bên phải -->
+    <section id="cinema-memory-sub" class="cinema-memory-sub" aria-live="polite">
+      <span id="cine-mem-date" class="cine-mem-date">14.02.2026</span>
+      <h2 id="cine-mem-title" class="cine-mem-title">Ngày đầu tiên gặp gỡ</h2>
+      <p id="cine-mem-caption" class="cine-mem-caption"></p>
+    </section>
+
+    <!-- Cảnh 4: Lời thư tâm tình hiện trực tiếp giữa bầu trời sao băng bên cạnh cây thông -->
+    <section id="cinema-letter-stage" class="cinema-letter-stage" aria-label="Lời thư đêm Giáng Sinh">
+      <p class="cine-letter-eyebrow">✦ Đêm Giáng Sinh ✦</p>
+      <h2 id="cine-letter-heading" class="cine-letter-heading">Gửi người thương,</h2>
+      <div id="cine-letter-body" class="cine-letter-body"></div>
+      <p id="cine-letter-sign" class="cine-letter-sign">Thương gửi ngàn điều ước ✦</p>
+    </section>
+
+    <!-- Cảnh 5 (Khung Kết): Lời chúc Merry Christmas & Tên người nhận -->
+    <section id="greeting-panel" class="greeting-panel" aria-label="Lời chúc kết phim">
+      <div id="greeting-title-wrap" class="greeting-title-wrap">
+        <h1 id="greeting-title" class="greeting-title">Merry Christmas</h1>
+      </div>
+
+      <div id="greeting-ornament" class="greeting-ornament" aria-hidden="true">
+        <span class="ornament-line ornament-line-left"></span>
+        <span class="ornament-star">
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <radialGradient id="starGlowRight" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="35%" stop-color="#ffe7b8" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#ff85b2" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="18" cy="18" r="15" fill="url(#starGlowRight)" />
+            <path
+              d="M18 2 C19 13.4 22.6 17 34 18 C22.6 19 19 22.6 18 34 C17 22.6 13.4 19 2 18 C13.4 17 17 13.4 18 2 Z"
+              fill="#fff9f0"
+            />
+          </svg>
+        </span>
+        <span class="ornament-line ornament-line-right"></span>
+      </div>
+
+      <p id="greeting-recipient" class="greeting-recipient">To: Quynh Anh</p>
+    </section>
+  </main>
+
+  <!-- Ô hiển thị lệnh gõ bàn phím (/admin) & thông báo trạng thái khóa/mở quyền Admin -->
+  <div id="slash-cmd-pill" class="slash-cmd-pill hidden" aria-live="polite"></div>
+
+  <!-- Thanh điều khiển: Ở chế độ Người nhận chỉ giữ Xem lại & Nhạc; chỉ khi gõ /admin mới mở công cụ sửa -->
+  <aside id="hud-controls" class="hud-controls idle-hidden">
+    <span class="admin-badge-pill admin-only">🛠 ADMIN</span>
+    <button id="btn-toggle-photos" class="hud-btn hud-btn-toggle is-on admin-only" type="button" title="Bật / Tắt tính năng xem ảnh kỷ niệm 3D">
+      🖼 Ảnh: Bật
+    </button>
+    <button id="btn-toggle-wishes" class="hud-btn hud-btn-toggle is-on admin-only" type="button" title="Bật / Tắt tính năng lời chúc &amp; lá thư">
+      💌 Lời chúc: Bật
+    </button>
+    <button id="btn-customize" class="hud-btn hud-btn-primary admin-only" type="button" title="Chỉnh sửa nội dung &amp; Tạo link gửi người khác (Phím C)">
+      ✎ Sửa &amp; Tạo link
+    </button>
+    <button id="btn-lock-admin" class="hud-btn admin-only" type="button" title="Khóa lại để xem như người nhận">
+      🔒 Khóa Admin
+    </button>
+    <button id="btn-replay" class="hud-btn" type="button" title="Chiếu lại từ đầu (Phím R)">
+      ↻ Chiếu lại
+    </button>
+    <button id="btn-sound" class="hud-btn" type="button" title="Bật/tắt nhạc Last Christmas">
+      ♪ Last Christmas: Tắt
+    </button>
+  </aside>
+
+  <!-- Hộp thoại Quản trị (/admin): Chỉ mở được khi đang ở chế độ Admin -->
+  <div id="custom-modal" class="custom-modal hidden admin-only" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header-row">
+        <h2 id="modal-heading">🛠 Quản trị (/admin) — Chỉnh sửa &amp; Tạo Link Gửi Tặng</h2>
+        <button id="btn-cancel-modal" class="card-close-btn" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="tab-general" type="button">1. Bật/Tắt &amp; Lời kết</button>
+        <button class="modal-tab" data-tab="tab-memories" type="button">2. Cảnh xem ảnh (6 ảnh)</button>
+        <button class="modal-tab" data-tab="tab-letter" type="button">3. Cảnh lời thư chúc</button>
+      </div>
+
+      <!-- Tab 1: Bật/Tắt tính năng & Lời kết -->
+      <div id="tab-general" class="modal-tab-pane active">
+        <div class="feature-toggles-grid">
+          <label class="toggle-card">
+            <div class="toggle-card-info">
+              <strong>🖼 Xem ảnh kỷ niệm 3D</strong>
+              <span>Trình chiếu khung ảnh Polaroid bay ra từ cây thông</span>
+            </div>
+            <input id="input-enable-photos" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+          </label>
+
+          <label class="toggle-card">
+            <div class="toggle-card-info">
+              <strong>💌 Lời thư chúc bầu trời sao</strong>
+              <span>Hiện lời tâm tình giữa cơn mưa sao băng</span>
+            </div>
+            <input id="input-enable-letter" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+          </label>
+
+          <label class="toggle-card">
+            <div class="toggle-card-info">
+              <strong>✨ Chữ lời chúc kết phim</strong>
+              <span>Hiện dòng chữ Merry Christmas &amp; tên người nhận</span>
+            </div>
+            <input id="input-show-greeting" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+          </label>
+
+          <label class="toggle-card">
+            <div class="toggle-card-info">
+              <strong>⌨️ Ít dòng code góc trái</strong>
+              <span>Gõ vài dòng code nhỏ tinh tế bên trái khi mở quà</span>
+            </div>
+            <input id="input-enable-code" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="modal-grid-2">
+          <label class="modal-field">
+            <span>Tên người nhận ở cảnh kết (<code>To: ...</code>)</span>
+            <input id="input-recipient" type="text" maxlength="40" placeholder="Quynh Anh" />
+          </label>
+          <label class="modal-field">
+            <span>Lời chúc cảnh kết</span>
+            <input id="input-message" type="text" maxlength="42" placeholder="Merry Christmas" />
+          </label>
+        </div>
+
+        <div class="mem-photo-editor-row" style="margin-bottom: 10px;">
+          <label class="hud-btn hud-btn-primary" style="cursor:pointer;">
+            <input id="input-custom-audio" type="file" accept="audio/*" hidden />
+            🎵 Chọn file MP3 Last Christmas có lời (tùy chọn)
+          </label>
+          <button id="btn-reset-audio" class="hud-btn" type="button">Dùng Hộp nhạc Last Christmas mặc định</button>
+          <span id="audio-source-status" class="mem-photo-status">Đang dùng Hộp nhạc Last Christmas tích hợp sẵn</span>
+        </div>
+
+        <label class="modal-checkbox">
+          <input id="input-auto-loop" type="checkbox" />
+          <span>Tự động chiếu lặp lại bộ phim sau khi kết thúc cảnh cuối (10 giây nghỉ)</span>
+        </label>
+      </div>
+
+      <!-- Tab 2: Chỉnh sửa & Bật/Tắt khung ảnh kỷ niệm 3D -->
+      <div id="tab-memories" class="modal-tab-pane">
+        <div class="tab-feature-banner tab-feature-banner-split">
+          <label class="toggle-inline">
+            <input id="input-enable-photos-tab2" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+            <span>Bật chiếu ảnh kỷ niệm</span>
+          </label>
+          <label class="toggle-inline">
+            <input id="input-show-photo-text" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+            <span>📝 Hiện chữ tiêu đề, ngày &amp; phụ đề ảnh</span>
+          </label>
+        </div>
+
+        <div id="memories-editor-wrap" class="tab-editor-wrap">
+          <div class="memory-slot-selector" id="memory-slot-tabs"></div>
+
+          <div id="slot-live-preview-card" class="slot-live-preview-card">
+            <button id="btn-thumb-pick" class="slot-live-thumb-btn" type="button" title="Bấm hoặc kéo thả ảnh vào đây để thay">
+              <img id="slot-live-preview-img" alt="Ảnh xem trước" />
+              <span class="slot-live-thumb-badge">Đổi ảnh</span>
+            </button>
+            <div class="slot-live-meta">
+              <div class="slot-live-title-row">
+                <strong id="slot-live-heading">Đang chỉnh: Cảnh ảnh 01</strong>
+              </div>
+              <div class="mem-photo-editor-row">
+                <input
+                  id="input-mem-file"
+                  type="file"
+                  accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.jfif"
+                  style="display:none;"
+                />
+                <button id="btn-pick-mem-file" class="hud-btn hud-btn-primary" type="button">
+                  📷 Chọn / Thay ảnh từ máy
+                </button>
+                <button id="btn-reset-mem-photo" class="hud-btn" type="button">Dùng tranh sao đêm</button>
+              </div>
+              <span id="mem-photo-status" class="mem-photo-status">Đang dùng tranh minh họa mặc định</span>
+            </div>
+          </div>
+
+          <div class="slot-checks-row">
+            <label class="modal-checkbox slot-enable-row">
+              <input id="input-slot-enabled" type="checkbox" checked />
+              <span>Hiển thị tấm ảnh này khi chiếu phim</span>
+            </label>
+            <label id="label-slot-show-text" class="modal-checkbox slot-enable-row">
+              <input id="input-slot-show-text" type="checkbox" checked />
+              <span>Hiện chữ (tiêu đề, ngày &amp; phụ đề) ở ảnh này</span>
+            </label>
+          </div>
+          <div id="slot-text-fields-wrap" class="slot-text-fields-wrap">
+            <div class="modal-grid-2">
+              <label class="modal-field">
+                <span>Tiêu đề kỷ niệm</span>
+                <input id="input-mem-title" type="text" maxlength="48" placeholder="Để trống nếu muốn ẩn" />
+              </label>
+              <label class="modal-field">
+                <span>Ngày tháng ghi dấu</span>
+                <input id="input-mem-date" type="text" maxlength="28" placeholder="14.02.2026" />
+              </label>
+            </div>
+            <label class="modal-field">
+              <span>Phụ đề hồi ức hiện dưới bức ảnh</span>
+              <textarea id="input-mem-caption" rows="2" maxlength="160" placeholder="Để trống nếu không cần phụ đề"></textarea>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Cảnh lời thư tâm tình giữa mưa sao băng -->
+      <div id="tab-letter" class="modal-tab-pane">
+        <div class="tab-feature-banner">
+          <label class="toggle-inline">
+            <input id="input-enable-letter-tab3" class="switch-input" type="checkbox" checked />
+            <span class="switch-pill" aria-hidden="true"></span>
+            <span>Bật tính năng lời thư chúc giữa bầu trời sao băng</span>
+          </label>
+        </div>
+
+        <div id="letter-editor-wrap" class="tab-editor-wrap">
+          <div class="modal-grid-2">
+            <label class="modal-field">
+              <span>Lời mở đầu</span>
+              <input id="input-letter-heading" type="text" maxlength="60" />
+            </label>
+            <label class="modal-field">
+              <span>Dòng kết / chữ ký</span>
+              <input id="input-letter-sign" type="text" maxlength="50" />
+            </label>
+          </div>
+          <label class="modal-field">
+            <span>Nội dung lời chúc tâm tình (mỗi đoạn xuống dòng hiện mượt theo nhịp sao băng)</span>
+            <textarea id="input-letter-body" rows="5" maxlength="900"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="modal-actions-left">
+          <button id="btn-copy-link" class="hud-btn hud-btn-primary" type="button">🔗 Lưu &amp; Tạo link gửi người khác</button>
+          <button id="btn-reset-defaults" class="hud-btn" type="button">Đặt lại mặc định</button>
+        </div>
+        <div class="modal-actions-right">
+          <button id="btn-lock-modal" class="hud-btn" type="button" title="Lưu và khóa về chế độ Người nhận">🔒 Lưu &amp; Khóa Admin</button>
+          <button id="btn-apply-modal" class="hud-btn hud-btn-primary" type="button">💾 Lưu chốt mặc định</button>
+        </div>
+      </div>
+      <div id="share-link-wrap" class="share-link-wrap hidden">
+        <input id="share-link-input" class="share-link-input" type="text" readonly />
+      </div>
+      <p id="copy-feedback" class="copy-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

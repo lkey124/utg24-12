@@ -1,0 +1,13 @@
+{
+  "name": "noel-particle-tree",
+  "version": "1.0.0",
+  "description": "Thiệp Giáng Sinh 3D Particle System theo phong cách Live-coding noel.js",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "three": "^0.175.0"
+  }
+}
