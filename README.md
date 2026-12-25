@@ -19,3 +19,6 @@ Trải nghiệm thiệp điện ảnh 3D Giáng Sinh chạy trên **Three.js Web
   node server.js
   ```
 - Mở trình duyệt tại địa chỉ: `http://localhost:5173` (hoặc `http://localhost:5173/admin` để chỉnh sửa).
+
+
+đã deloy lên https://utgteams.vercel.app/ có thể vào xem thử làm link gửi bạn !!!!
